@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Game Bahasa Yei: Benda di Rumah</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            touch-action: none; /* Mencegah layar bergeser di Smartboard */
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            /* BACKGROUND TEMA PAPUA (Warna Kayu/Bumi & Pola Etnik) */
+            background-color: #d2691e;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 30L15 15H0v15l15 15H0v15h15l15-15h15l15 15h15V45L45 30h15V15H45L30 30zm0-30L15 15h30L30 0z' fill='%235c2e00' fill-opacity='0.15' fill-rule='evenodd'/%3E%3C/svg%3E");
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HEADER (Desain Papan Kayu) */
+        .header {
+            text-align: center;
+            padding: 15px 0;
+            background: linear-gradient(to bottom, #5c2e00, #3e1f00);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            z-index: 10;
+            color: #fff8dc;
+            border-bottom: 4px solid #f4a460;
+        }
+        h1 {
+            margin: 0;
+            font-size: 2.2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        p.subtitle {
+            color: #f5deb3;
+            margin: 5px 0 0;
+            font-size: 1.2rem;
+        }
+
+        /* AREA GAME UTAMA */
+        .game-area {
+            display: flex;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+            height: calc(100vh - 160px);
+        }
+
+        /* PANEL KIRI & KANAN (Efek Kaca / Glassmorphism agar background tembus) */
+        .panel {
+            background-color: rgba(255, 248, 220, 0.95); /* Warna krem */
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            border: 2px solid #8b4513;
+        }
+
+        .source-panel {
+            flex: 1; 
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            align-content: start;
+        }
+
+        .target-panel {
+            flex: 2.5; 
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        /* ITEM YANG BISA DISERET */
+        .drag-item {
+            background-color: #fff;
+            border: 3px solid #8b4513;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem; 
+            cursor: pointer;
+            height: 100%;
+            min-height: 100px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        .drag-item span.label {
+            font-size: 1.2rem;
+            margin-top: 5px;
+            font-weight: bold;
+            color: #5c2e00;
+            pointer-events: none; 
+            text-align: center;
+            line-height: 1.1;
+        }
+
+        /* CLONE UNTUK VISUAL SAAT DISERET */
+        .dragging-clone {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none; 
+            opacity: 0.9;
+            transform: scale(1.1);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            margin: 0 !important;
+        }
+
+        /* KOTAK DROP */
+        .drop-box {
+            background-color: rgba(244, 164, 96, 0.2);
+            border: 4px dashed #8b4513;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 10px;
+        }
+        .drop-box.highlight {
+            background-color: rgba(210, 105, 30, 0.4);
+            border-color: #5c2e00;
+        }
+        .yei-word {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #5c2e00;
+            margin-bottom: 5px;
+            text-align: center;
+            height: 35px;
+            pointer-events: none;
+        }
+        .drop-area {
+            width: 100%;
+            flex: 1; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 8px;
+        }
+        
+        .drop-area .drag-item {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background-color: transparent;
+            box-shadow: none;
+        }
+        .drop-area .drag-item span.label {
+            display: none; 
+        }
+
+        /* FOOTER: TOMBOL & FEEDBACK */
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            background-color: rgba(255, 248, 220, 0.95);
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.3);
+            gap: 20px;
+            height: 90px;
+            z-index: 10;
+            border-top: 4px solid #8b4513;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            touch-action: auto; 
+        }
+        button:active { transform: scale(0.95); }
+        #checkBtn { background-color: #2e8b57; } /* SeaGreen */
+        #solutionBtn { background-color: #d2691e; } /* Chocolate */
+        #resetBtn { background-color: #5c2e00; color: #fff; }
+        
+        #feedback {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-left: 20px;
+            min-width: 250px;
+            color: #5c2e00;
+        }
+
+        /* Indikator Benar/Salah */
+        .correct { border-color: #2e8b57; background-color: rgba(46, 139, 87, 0.2); }
+        .incorrect { border-color: #b22222; background-color: rgba(178, 34, 34, 0.2); }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Benda di Rumah (Bahasa Yei Erambu)</h1>
+        <p class="subtitle">Sentuh dan geser gambar ke kotak kata Bahasa Yei yang tepat!</p>
+    </div>
+
+    <div class="game-area">
+        <div class="panel source-panel" id="source-container">
+            <div class="drag-item" data-id="lampu" data-yei="Tampai" id="item-lampu">💡 <span class="label">Lampu</span></div>
+            <div class="drag-item" data-id="bantal" data-yei="Wance" id="item-bantal">🛏️ <span class="label">Bantal</span></div>
+            <div class="drag-item" data-id="piring" data-yei="Yeku" id="item-piring">🍽️ <span class="label">Piring</span></div>
+            <div class="drag-item" data-id="ember" data-yei="Ketal" id="item-ember">🪣 <span class="label">Ember / Gayung</span></div>
+            <div class="drag-item" data-id="kayu" data-yei="Biynn" id="item-kayu">🪵 <span class="label">Kayu Bakar</span></div>
+            <div class="drag-item" data-id="parang" data-yei="Kem" id="item-parang">🗡️ <span class="label">Parang</span></div>
+            <div class="drag-item" data-id="kapak" data-yei="Yem Bacem" id="item-kapak">🪓 <span class="label">Kapak</span></div>
+            <div class="drag-item" data-id="tempatair" data-yei="Ketal" id="item-tempatair">🏺 <span class="label">Tempat Air</span></div>
+        </div>
+
+        <div class="panel target-panel" id="drop-zones">
+            </div>
+    </div>
+
+    <div class="controls">
+        <button id="checkBtn" onclick="checkAnswers()">✔️ Cek Jawaban</button>
+        <button id="solutionBtn" onclick="showSolutions()">💡 Solusi</button>
+        <button id="resetBtn" onclick="location.reload()">🔄 Ulangi</button>
+        <div id="feedback"></div>
+    </div>
+
+    <script>
+        // Data Kosakata (Dua item memiliki jawaban Yei yang sama: "Ketal")
+        const vocabulary = [
+            { id: "lampu", yei: "Tampai" },
+            { id: "bantal", yei: "Wance" },
+            { id: "piring", yei: "Yeku" },
+            { id: "ember", yei: "Ketal" },
+            { id: "kayu", yei: "Biynn" },
+            { id: "parang", yei: "Kem" },
+            { id: "kapak", yei: "Yem Bacem" },
+            { id: "tempatair", yei: "Ketal" }
+        ];
+
+        const dropZonesContainer = document.getElementById('drop-zones');
+        const sourceContainer = document.getElementById('source-container');
+
+        // Render Kotak Drop secara Acak
+        [...vocabulary].sort(() => Math.random() - 0.5).forEach(item => {
+            const box = document.createElement('div');
+            box.className = 'drop-box';
+            // Simpan ID unik untuk solusi, dan Kata Yei untuk pengecekan
+            box.dataset.matchid = item.id;
+            box.dataset.matchyei = item.yei;
+
+            const label = document.createElement('div');
+            label.className = 'yei-word';
+            label.textContent = item.yei;
+
+            const dropArea = document.createElement('div');
+            dropArea.className = 'drop-area';
+
+            box.appendChild(label);
+            box.appendChild(dropArea);
+            dropZonesContainer.appendChild(box);
+        });
+
+        // ==========================================
+        // SISTEM TOUCH & DRAG UNTUK SMARTBOARD
+        // ==========================================
+        let draggedElement = null;
+        let cloneElement = null;
+
+        document.querySelectorAll('.drag-item').forEach(item => {
+            item.addEventListener('pointerdown', startDrag);
+        });
+
+        function startDrag(e) {
+            e.preventDefault();
+            draggedElement = this;
+
+            const rect = draggedElement.getBoundingClientRect();
+            cloneElement = draggedElement.cloneNode(true);
+            cloneElement.classList.add('drag-item', 'dragging-clone');
+            
+            cloneElement.style.width = rect.width + 'px';
+            cloneElement.style.height = rect.height + 'px';
+            cloneElement.style.left = rect.left + 'px';
+            cloneElement.style.top = rect.top + 'px';
+
+            document.body.appendChild(cloneElement);
+            draggedElement.style.opacity = '0.2'; 
+
+            document.addEventListener('pointermove', moveDrag);
+            document.addEventListener('pointerup', endDrag);
+        }
+
+        function moveDrag(e) {
+            if (!cloneElement) return;
+            cloneElement.style.left = (e.clientX - cloneElement.offsetWidth / 2) + 'px';
+            cloneElement.style.top = (e.clientY - cloneElement.offsetHeight / 2) + 'px';
+
+            document.querySelectorAll('.drop-box').forEach(box => box.classList.remove('highlight'));
+            const elementBawah = document.elementFromPoint(e.clientX, e.clientY);
+            if (elementBawah) {
+                const dropBox = elementBawah.closest('.drop-box');
+                if (dropBox) dropBox.classList.add('highlight');
+            }
+        }
+
+        function endDrag(e) {
+            document.removeEventListener('pointermove', moveDrag);
+            document.removeEventListener('pointerup', endDrag);
+
+            if (!cloneElement) return;
+
+            document.querySelectorAll('.drop-box').forEach(box => box.classList.remove('highlight'));
+
+            const dropTarget = document.elementFromPoint(e.clientX, e.clientY);
+            
+            if (dropTarget) {
+                const dropArea = dropTarget.closest('.drop-area');
+                const boxSumber = dropTarget.closest('#source-container');
+
+                if (dropArea) {
+                    if (dropArea.children.length > 0) {
+                        sourceContainer.appendChild(dropArea.children[0]);
+                    }
+                    dropArea.appendChild(draggedElement);
+                } else if (boxSumber) {
+                    sourceContainer.appendChild(draggedElement);
+                }
+            }
+
+            cloneElement.remove();
+            cloneElement = null;
+            draggedElement.style.opacity = '1';
+            draggedElement = null;
+        }
+
+        // ==========================================
+        // FUNGSI TOMBOL
+        // ==========================================
+        function checkAnswers() {
+            let score = 0;
+            document.querySelectorAll('.drop-box').forEach(box => {
+                const matchYei = box.dataset.matchyei; // Mengecek menggunakan kata Yei
+                const item = box.querySelector('.drag-item');
+                box.classList.remove('correct', 'incorrect');
+
+                if (item) {
+                    // Jika kata Yei pada gambar sama dengan kotak, maka BENAR 
+                    // (Ember & Tempat Air sama-sama benar untuk Ketal)
+                    if (item.dataset.yei === matchYei) {
+                        box.classList.add('correct');
+                        score++;
+                    } else {
+                        box.classList.add('incorrect');
+                    }
+                }
+            });
+
+            const feedback = document.getElementById('feedback');
+            if (score === vocabulary.length) {
+                feedback.style.color = "#2e8b57";
+                feedback.textContent = `Hebat! Semua Benar (Skor: ${score}/8)`;
+            } else {
+                feedback.style.color = "#b22222";
+                feedback.textContent = `Skor: ${score}/8. Perbaiki yang merah!`;
+            }
+        }
+
+        function showSolutions() {
+            // Pindahkan semua gambar kembali ke kiri dulu
+            document.querySelectorAll('.drop-area .drag-item').forEach(item => {
+                sourceContainer.appendChild(item);
+            });
+
+            // Masukkan gambar ke kotak yang sesuai berdasarkan ID
+            document.querySelectorAll('.drop-box').forEach(box => {
+                const matchId = box.dataset.matchid;
+                const correctItem = document.getElementById(`item-${matchId}`);
+                if(correctItem) {
+                    box.querySelector('.drop-area').appendChild(correctItem);
+                }
+                box.classList.remove('incorrect');
+                box.classList.add('correct');
+            });
+            const feedback = document.getElementById('feedback');
+            feedback.style.color = "#d2691e";
+            feedback.textContent = "Solusi Otomatis!";
+        }
+    </script>
+</body>
+</html>
